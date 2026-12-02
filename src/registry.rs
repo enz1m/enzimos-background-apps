@@ -360,7 +360,6 @@ pub(crate) mod tests {
             ["org.example.Bad.json", "org.example.Broken.json"]
         );
         assert!(catalogue.observation_known);
-        // Either directory may be absent.
         let only_legacy = load_all(
             &[dir.path().join("missing").as_path(), legacy.as_path()],
             uid(),

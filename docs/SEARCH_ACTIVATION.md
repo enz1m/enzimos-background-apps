@@ -107,10 +107,8 @@ start when `invocation_id` equals its `$INVOCATION_ID`, or is `null` and
 broker binds the invocation only after the name is owned, so a freshly
 started app normally sees the pending form). The record is informational:
 it grants nothing, and a search start must still stay windowless, give no
-agent or MCP authority and idle-exit by itself. A systemd environment or
-drop-in was not used: a non-transient unit's environment cannot be changed
-per start, and a runtime drop-in would no longer be a Root-installed unit.
-The framework has no reader for this record yet.
+agent or MCP authority and idle-exit by itself. A per-start runtime drop-in
+would invalidate the unit's root-installed identity.
 
 ## Revocation
 
@@ -148,7 +146,7 @@ launch: it already exists for every installed enzUI app and is not a search
 source. A same-user peer that sends to the name without `NO_AUTO_START` can
 start the unit through it, exactly as a desktop launch does.
 
-## Prerequisites (framework, confirmed in source)
+## Framework requirements
 
 - `--agent-background` (`center::background::run`): the app's own state and
   reducer without display, renderer or window.
@@ -162,14 +160,9 @@ start the unit through it, exactly as a desktop launch does.
 
 ## Installed integration checks
 
-Unit tests (`search::tests`, `provider::tests`, `service::tests`) cover the
-declaration binding, refusals, cold start, already running, disabled and
-denied source, unverified declarations, timeout without retry and revocation
-with the gate forced on through the `adapter` argument. They do not
-establish the installed seam. Before flipping the gate, on an installed image
-with matched Background, MCP (ABI 2) and shell packages and one enzUI app
-shipping the three declarations, a manifest declaring `search` and
-`application-lifecycle-v1`:
+Use matched Background, MCP (ABI 2) and Shell packages, and a native enzUI app
+with the provider, desktop and D-Bus declarations and a manifest declaring
+`search` and `application-lifecycle-v1`.
 
 1. With the gate built on in a test package: `GetCapabilities` shows
    `search_policy_adapter: true` only with the ABI 2 MCP reader present.

@@ -318,7 +318,7 @@ fn kill_instance(
         return Err(stop_failed());
     }
     let fd = unsafe { OwnedFd::from_raw_fd(fd as i32) };
-    // The pidfd now pins the process; the same PID must still be this instance.
+    // Recheck the Flatpak instance after opening the pidfd to catch PID reuse.
     if instance_state(runtime, proc, uid, app_id, instance) != InstanceState::Running(pid) {
         return Err(refused("portal-app-identity-changed"));
     }
@@ -603,17 +603,14 @@ pub fn override_text(row: &Autostart, wanted: bool) -> Option<String> {
     let ours = groups
         .get("Desktop Entry")
         .is_some_and(|e| truthy(e.get(OVERRIDE_KEY)));
-    // A stub override (no Exec, typically just Hidden=true) only exists to hide
-    // the system entry; when the system entry already has the wanted state,
-    // removing the stub is what restores it.
+    // Removing a hide-only override restores the system entry's own setting.
     let stub = groups
         .get("Desktop Entry")
         .is_none_or(|e| !e.contains_key("Exec"));
     if row.origin == Origin::UserOverride && (ours || stub) && row.system_enabled == Some(wanted) {
         return None;
     }
-    // Overriding a system entry starts from the system file itself: a stub has
-    // no Exec, and the session ignores an enabled entry without one.
+    // Copy the system entry because an enabled entry needs its Exec command.
     let (base, marker) = match (&row.origin, &row.system_text) {
         (Origin::System, _) => (&row.text, true),
         (Origin::UserOverride, Some(system)) if ours || stub => (system, true),
@@ -683,8 +680,7 @@ pub fn set_autostart(
     match override_text(&row, wanted) {
         None => std::fs::remove_file(&path).map_err(failed)?,
         Some(text) => {
-            // A linked entry was read through its link; writes never follow
-            // one, so the link is replaced by a standalone copy.
+            // Replace the symlink with a copy to avoid changing the linked source.
             if std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) {
                 replace_link(user, uid, id, &text)
                     .map_err(|_| refused("autostart-write-failed"))?;
@@ -750,8 +746,7 @@ fn ensure_directory(path: &Path, uid: u32) -> Result<()> {
 }
 
 pub fn user_config(home: &Path) -> PathBuf {
-    // Dotfile managers often make ~/.config a symlink; resolve it once so reads
-    // and writes use the same real directory.
+    // Resolve a symlinked configuration directory so reads and writes target the same directory.
     std::fs::canonicalize(home.join(".config")).unwrap_or_else(|_| home.join(".config"))
 }
 

@@ -1,11 +1,7 @@
 # Lifecycle caller descriptor, schema 1
 
-An application serving `org.enzui.ApplicationLifecycle1` (formerly
-`org.enzimos.ApplicationLifecycle1`) answers `QueryStop` and `Stop` only for a
-caller the installed OS has declared. The OS declares each allowed caller in a
-root-owned descriptor file; the framework reads them and keeps no built-in
-caller. This document is the contract between the OS (writer) and the enzUI
-framework (reader).
+An application serving `org.enzui.ApplicationLifecycle1` answers `QueryStop` and
+`Stop` only for callers with root-owned descriptors installed by the OS.
 
 enzimOS ships one descriptor, from this package:
 `/usr/share/enzui/lifecycle-callers/org.enzimos.Background1.json`
@@ -72,9 +68,6 @@ five fields are required when the object is present:
 
 ## Witness call, schema 1
 
-This is the contract `witness.rs` implements today, with its constants taken
-from the descriptor instead:
-
 - Call `witness.method` on `witness.interface` at `witness.path`, destination
   `witness.bus`, on the system bus, with one string argument
   `{"schema":1}`. The reply is one string holding a JSON object.
@@ -100,7 +93,7 @@ no `witness`, that descriptor does not admit.
   if keyed on the directory and file identity (device, inode, size, mtime,
   ctime) and revalidated on every call.
 - Each valid descriptor is one `CallerPolicy { executable, bus_name, unit }`
-  plus its optional witness. The existing checks run unchanged against it:
+   plus its optional witness. Admission checks
   same uid, name ownership, unit cgroup, unit main PID, root-controlled unit
   file and drop-ins, installed executable identity, witness when needed,
   start-time stability.
@@ -111,7 +104,6 @@ no `witness`, that descriptor does not admit.
 - An invalid descriptor admits nobody and does not affect other descriptors.
 - A missing directory, no valid descriptor, or too many entries refuses every
   caller. There is no built-in fallback caller.
-- The test-only `OwnExecutable` admission is unaffected.
 
 ## Diagnostics
 
@@ -124,9 +116,7 @@ texts in `admission.rs`. A new refusal for "no valid descriptor" may use any
 fixed text; the OS reports unrecognised texts as
 `application-lifecycle-unavailable`. Never include paths or descriptor content.
 
-## Migration
+## Compatibility
 
-The OS ships this descriptor before the framework reads it, and Background1
-asks `org.enzui.ApplicationLifecycle1` first, falling back to
-`org.enzimos.ApplicationLifecycle1` only on `UnknownInterface` or
-`UnknownMethod`. Apps built before and after the rename both work.
+Background1 uses `org.enzimos.ApplicationLifecycle1` when
+`org.enzui.ApplicationLifecycle1` returns `UnknownInterface` or `UnknownMethod`.

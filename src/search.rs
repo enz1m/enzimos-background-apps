@@ -426,8 +426,7 @@ pub async fn finish<H: Host>(
         .ok()
         .map(|i| i.invocation_id.clone())
         .filter(|id| invocation(id));
-    // A late start that may still come up stays recorded as search-started, so
-    // a revocation can find it; anything else drops the pending record.
+    // Record a potentially late start so later revocation can find it.
     match &invocation_id {
         Some(id) => host.mark(&Marker {
             app_id: app_id.clone(),
@@ -519,7 +518,6 @@ pub async fn revoke<H: Host, G: Check + Sync>(
         return "instance-unobservable";
     }
     if instance.windows.count > 0 {
-        // Promoted to a window: never stopped for search again.
         let _ = host.unmark(app_id);
         return "promoted";
     }
@@ -938,7 +936,6 @@ mod tests {
         assert_eq!(outcome, (true, "already-running".into()));
         assert_eq!(fake.starts(), 0);
         assert!(fake.marker_of().is_none());
-        // A running process the broker cannot verify is not reported as a provider.
         let mut unverified = Fake::new().running();
         unverified.identity_verified = false;
         assert_eq!(
@@ -962,7 +959,6 @@ mod tests {
         let (outcome, denied) = run(denied, true, true).await;
         assert_eq!(outcome, (false, "search-activation-disabled".into()));
         assert_eq!(denied.starts(), 0);
-        // And nothing at all while the adapter is not qualified.
         let (outcome, fake) = run(Fake::new(), false, true).await;
         assert_eq!(outcome, (false, "search-policy-adapter-unavailable".into()));
         assert_eq!(fake.starts(), 0);
@@ -978,7 +974,6 @@ mod tests {
         let host = Mutex::new(Fake::new());
         let outcome = activate(&host, "org.flatpak.Music", true, 1, |_| async { true }).await;
         assert_eq!(outcome, (false, "installed-application-unavailable".into()));
-        // A bus name owned outside the unit is not started over.
         let mut foreign = Fake::new();
         foreign.foreign_owner = true;
         let (outcome, foreign) = run(foreign, true, true).await;
@@ -999,14 +994,12 @@ mod tests {
             fake.marker_of().unwrap().invocation_id.as_deref(),
             Some(INVOCATION)
         );
-        // A failed StartUnit is not retried and leaves no pending record.
         let mut failing = Fake::new();
         failing.start_fails = true;
         let (outcome, failing) = run(failing, true, true).await;
         assert_eq!(outcome, (false, "search-unit-start-failed".into()));
         assert_eq!(failing.starts(), 1);
         assert!(failing.marker_of().is_none());
-        // A unit that exited before owning its name leaves no record either.
         let mut exited = Fake::new();
         exited.starts_to = "failed".into();
         let host = Mutex::new(exited);
@@ -1053,7 +1046,6 @@ mod tests {
         assert!(promoted.marker_of().is_none());
         assert_eq!(*promoted.stops.lock().unwrap(), 0);
 
-        // Agent or app work in progress: kept.
         let (_, mut busy) = run(Fake::new(), true, true).await;
         busy.windows = Windows {
             known: true,
@@ -1076,7 +1068,6 @@ mod tests {
             "not-search-started"
         );
 
-        // Unknown windows or no lifecycle contract: left to idle exit.
         let (_, mut unknown) = run(Fake::new(), true, true).await;
         assert_eq!(
             revoke(&mut unknown, APP, &Pass).await,
@@ -1093,7 +1084,6 @@ mod tests {
         assert_eq!(revoke(&mut plain, APP, &Pass).await, "left-to-idle-exit");
         assert_eq!(*plain.stops.lock().unwrap(), 0);
 
-        // Started by the user, never by search: nothing recorded, nothing stopped.
         let mut user = Fake::new().running();
         assert_eq!(revoke(&mut user, APP, &Pass).await, "not-search-started");
         assert_eq!(GRACEFUL, "application-lifecycle-v1");

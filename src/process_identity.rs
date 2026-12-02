@@ -233,7 +233,6 @@ pub(crate) mod tests {
         let seen = observe(unit, &identity, &properties(4242), uid(), &proc, &ok);
         assert!(seen.identity_verified);
         assert_eq!((seen.main_pid, seen.start_ticks), (4242, 99));
-        // Another user, cgroup, or binary is observed but not controllable.
         process(&proc, 4242, 99, uid() + 1, &exe, CGROUP);
         assert!(!observe(unit, &identity, &properties(4242), uid(), &proc, &ok).identity_verified);
         process(&proc, 4242, 99, uid(), &exe, "/user.slice/other.service");
@@ -242,7 +241,6 @@ pub(crate) mod tests {
         write(&other, "#!/bin/sh\n", 0o755);
         process(&proc, 4242, 99, uid(), &other, CGROUP);
         assert!(!observe(unit, &identity, &properties(4242), uid(), &proc, &ok).identity_verified);
-        // Missing process or no main PID never verifies.
         assert!(!observe(unit, &identity, &properties(77), uid(), &proc, &ok).identity_verified);
         assert_eq!(
             observe(unit, &identity, &properties(0), uid(), &proc, &ok).main_pid,

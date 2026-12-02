@@ -23,10 +23,9 @@ cargo clippy --all-targets --locked
 cargo fmt --check
 ```
 
-Requires Linux and Rust 1.95 or newer. Shared platform/backend dependencies are
-pinned to an immutable source revision. Tests use temporary files, owned processes
-and private bus fixtures. Installed systemd/logind/lifecycle integration must be
-tested in a disposable guest, never against unrelated host applications.
+Requires Linux and Rust 1.95 or newer. Tests use temporary files, owned processes
+and private bus fixtures. Use a disposable guest for integration checks that need
+installed systemd, logind or lifecycle services.
 
 `packaging/` supplies the session service, trust bootstrap unit, activation and
 lifecycle descriptor. Building does not install or enable them.
@@ -133,8 +132,8 @@ the portal's window and consent questions; this service only reads the result.
 
 Per-user preferences live in `~/.local/state/enzimos/background-apps/policy.json`
 (private directory, 0600). Agent activation changes need the MCP broker's policy
-ABI 2 descriptor and a current or idle broker unit. `scheduled` and
-`ongoing-work` are recognized but cannot be changed yet. An autostart change
+ABI 2 descriptor and a current or idle broker unit. The `scheduled` and
+`ongoing-work` sources are read-only. An autostart change
 writes a journal first; a lost systemd reply leaves an `uncertain` record that
 needs a fresh review, and it is never replayed. Each committed `SetPolicy`
 emits `PolicyChanged(s app_id)`.

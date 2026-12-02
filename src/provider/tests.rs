@@ -169,7 +169,6 @@ fn qualified_search_adapter_makes_only_search_settable() {
     let previous = defaults(&m);
     assert!(!previous["search"]);
     let on = with(&previous, "search", true);
-    // Enabling and revoking search through the reviewed policy, never touching autostart.
     assert_eq!(
         policy_change(
             &m,
@@ -196,7 +195,6 @@ fn qualified_search_adapter_makes_only_search_settable() {
         .unwrap(),
         None
     );
-    // Still needs the matched MCP reader for a six-source row.
     let code = policy_change(
         &m,
         &previous,
@@ -240,7 +238,6 @@ fn only_units_behind_a_row_invalidate_the_inventory() {
         event("app-enzui-org.example.Mus-a1B2.scope"),
         UnitEvent::App("org.example.Mus".into())
     );
-    // A Flatpak instance the portal may list.
     assert_eq!(
         event("app-flatpak-org.other.Chat-12.scope"),
         UnitEvent::Flatpak

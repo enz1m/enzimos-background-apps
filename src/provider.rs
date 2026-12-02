@@ -197,8 +197,7 @@ impl Provider {
     }
 
     pub fn watched(&self) -> Vec<PathBuf> {
-        // Each declaration directory and its parent, so a directory created
-        // after start is noticed (the next refresh re-adds its own watch).
+        // Watch parents so directories created after startup can be registered.
         let mut watched = registry::DIRECTORIES
             .iter()
             .flat_map(|d| [PathBuf::from(d), Path::new(d).parent().unwrap().into()])
@@ -333,7 +332,6 @@ impl Provider {
                 .await
                 {
                     Ok(Ok(state)) => state,
-                    // No unit file: what a loaded "not-found" unit reports.
                     Ok(Err(e)) if no_such_unit(&e) => String::new(),
                     _ => return Err(refused(code)),
                 };
@@ -518,9 +516,7 @@ impl Provider {
             "unavailable_declarations": self.catalogue.unavailable_value(),
             "policy_operation": self.preferences.operation()?,
             "window_observation_required": true, "controls_require_fresh_observation": true,
-            // Standard sources: null means the portal did not answer (unknown), never empty.
-            // `instance_running` cross-checks each row against the instance
-            // itself; the portal's list can briefly outlive an exited app.
+            // A missing portal response is unknown, and a successful list may retain exited instances.
             "flatpak_background": standard::portal_apps(&self.bus).await.map(|apps| apps.iter()
                 .map(|a| json!({"app_id": a.app_id, "instance": a.instance, "message": a.message,
                     "instance_running": standard::instance_state(&runtime, Path::new("/proc"), self.uid, &a.app_id, &a.instance).value()}))
@@ -639,7 +635,7 @@ impl Provider {
             return Err(refused("application-process-changed"));
         }
         let fd = unsafe { std::os::fd::OwnedFd::from_raw_fd(fd as i32) };
-        // The pidfd now pins the process; re-observe before signalling it.
+        // Recheck identity after opening the pidfd to catch PID reuse.
         let current = self
             .unit_properties(&entry.manifest.unit, Some(app_id))
             .await?;

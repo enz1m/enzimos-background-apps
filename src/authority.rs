@@ -177,7 +177,6 @@ mod tests {
         let proc = dir.path().join("proc");
         process(&proc, 10, 5, uid(), &shell, "/");
         process(&proc, 20, 6, uid(), &tool, "/");
-        // Re-parent the tool under the shell.
         fs::write(
             proc.join("20/stat"),
             "20 (tool) S 10 20 20 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 6 0 0",
@@ -195,7 +194,6 @@ mod tests {
         assert!(trusted_client(20, uid(), &proc, &clients));
         assert!(!trusted_client(20, uid(), &proc, &[]));
         assert!(!trusted_client(20, uid() + 1, &proc, &clients));
-        // Only the shell process itself is the direct search caller.
         assert!(direct_client(10, uid(), &proc, clients.first()));
         assert!(!direct_client(20, uid(), &proc, clients.first()));
         assert!(!direct_client(10, uid(), &proc, None));

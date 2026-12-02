@@ -93,14 +93,12 @@ fn portal_rows_are_cross_checked_against_the_live_instance() {
         state("org.example.Music", "3383539412").value(),
         json!(true)
     );
-    // Another app's name, or a record that is not this instance's, is not it.
     assert_eq!(
         state("org.example.Other", "3383539412"),
         InstanceState::Gone
     );
     let _mismatched_instance_lock = sandbox(root.path(), "77", 4343, "org.example.Music", "78");
     assert_eq!(state("org.example.Music", "77"), InstanceState::Gone);
-    // A PID now owned by another user is not the sandbox.
     std::fs::write(
         proc.join("4242/status"),
         format!("Uid:\t{0}\t{0}\t{0}\t{0}\n", uid + 1),
@@ -110,21 +108,17 @@ fn portal_rows_are_cross_checked_against_the_live_instance() {
         state("org.example.Music", "3383539412"),
         InstanceState::Gone
     );
-    // The process exited: the portal row is stale.
     std::fs::remove_dir_all(proc.join("4242")).unwrap();
     assert_eq!(
         state("org.example.Music", "3383539412").value(),
         json!(false)
     );
-    // Starting up: locked, but bwrap has not written its info yet.
     std::fs::remove_file(run.join(".flatpak/3383539412/bwrapinfo.json")).unwrap();
     assert_eq!(
         state("org.example.Music", "3383539412").value(),
         Value::Null
     );
-    // The sandbox released its lock: a stale record, whatever else remains.
-    // Unlock explicitly: a child forked by a parallel test can hold this open file
-    // description, and with it the OFD lock, until it execs.
+    // Unlock explicitly because a forked test may retain the file description until exec.
     // SAFETY: `flock` is plain data; all-zero is a valid value.
     let mut l: libc::flock = unsafe { std::mem::zeroed() };
     (l.l_type, l.l_whence) = (libc::F_UNLCK as _, libc::SEEK_SET as _);
@@ -192,7 +186,6 @@ async fn portal_stop_signals_only_the_verified_sandbox_process() {
     );
     use std::os::unix::process::ExitStatusExt;
     assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGKILL));
-    // Exited: refused with a reason, never a generic failure.
     std::fs::remove_dir_all(proc.join(child.id().to_string())).unwrap();
     assert_eq!(
         kill_instance(&run, &proc, uid, "org.example.Music", "12")
@@ -454,7 +447,6 @@ fn enabling_over_a_stub_copies_the_disabled_system_entry() {
         text,
         "[Desktop Entry]\nType=Application\nExec=a\nHidden=false\nX-enzimOS-Autostart-Override=true\n"
     );
-    // Ours now: disabling again removes it, since the system entry is off.
     set_autostart(&user, &system, uid, "a.desktop", false).unwrap();
     assert!(!user.join("a.desktop").exists());
 }

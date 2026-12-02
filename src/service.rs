@@ -298,8 +298,7 @@ impl Service {
                 let instance = request["instance"]
                     .as_str()
                     .ok_or_else(|| refused("request-fields"))?;
-                // Portal reads and `flatpak kill` take seconds; never hold the provider
-                // lock (queries, bus events) across them.
+                // Do portal I/O outside the provider lock so it cannot block queries or signals.
                 let (bus, runtime, uid) = self.provider.lock().await.portal_handles();
                 let result = standard::stop_portal_app(
                     &bus,
@@ -715,8 +714,7 @@ async fn events(
         };
         match sink.try_send(event) {
             Ok(()) => {}
-            // A peer flooding signals cannot grow memory: remember that
-            // something was dropped and invalidate everything instead.
+            // Invalidate all state after queue overflow instead of retaining unbounded events.
             Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => {
                 overflow.store(true, Ordering::Relaxed)
             }
@@ -758,8 +756,7 @@ async fn apply(
                     provider.changed(None);
                 }
             }
-            // Loading a unit only to read it, and its garbage collection, are
-            // not changes: only units behind a row invalidate anything.
+            // A unit loaded for inspection does not change inventory unless it owns a row.
             Event::UnitLoad(unit) => match provider.unit_event(&unit) {
                 UnitEvent::App(app) => provider.changed(Some(&app)),
                 UnitEvent::Flatpak => provider.standard_changed(),
@@ -827,10 +824,8 @@ pub async fn serve(address: String) -> Result<()> {
         let mut signalled = 0;
         loop {
             notify.notified().await;
-            // Coalesce a burst of events into one re-read.
             tokio::time::sleep(Duration::from_millis(50)).await;
-            // Signal only a snapshot that differs from the last one signalled; a
-            // reader's own Query may already have observed it first.
+            // Compare against the last signalled snapshot, since Query can refresh the cache independently.
             let generation = emitter_provider.lock().await.observe_generation().await;
             if generation != signalled {
                 signalled = generation;
@@ -860,8 +855,7 @@ pub async fn serve(address: String) -> Result<()> {
     loop {
         let wait = match activity.idle_for() {
             Some(idle) if idle >= IDLE => return Ok(()),
-            // A restarted logind/polkit is never trusted by this process again;
-            // exit so bus activation starts a fresh one.
+            // Exit on authority replacement so activation establishes a fresh authority binding.
             Some(_) if authority.stale() => return Ok(()),
             Some(idle) => IDLE - idle,
             None => IDLE,
@@ -903,7 +897,6 @@ mod tests {
         ] {
             assert_eq!(value[key], false, "{key}");
         }
-        // Built: the portal background monitor and XDG Autostart sources.
         assert_eq!(
             (
                 value["flatpak_background_adapter"].as_bool(),
@@ -912,12 +905,10 @@ mod tests {
             (Some(true), Some(true))
         );
         assert_eq!(value["idle_exit_seconds"], 60);
-        // Advertised exactly as the installed acceptance gate says.
         assert_eq!(
             capabilities(true, search::ADAPTER_QUALIFIED)["search_policy_adapter"],
             search::ADAPTER_QUALIFIED
         );
-        // With the gate forced on, it still needs the matched MCP reader.
         assert_eq!(capabilities(true, true)["search_policy_adapter"], true);
         assert_eq!(capabilities(false, true)["search_policy_adapter"], false);
     }
