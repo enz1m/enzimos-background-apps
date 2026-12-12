@@ -5,6 +5,13 @@ Window presence, active work, activation sources and stopping consequences
 remain separate facts. Infrastructure services are never application stop
 targets.
 
+<table>
+  <tr>
+    <td align="center"><a href="docs/screenshots/settings-light.png"><img src="docs/screenshots/settings-light.png" width="400" alt="Settings, Apps, Background apps listing Phone Link and Mail running and Assistant not running, with example apps, in light mode"></a><br><sub>Settings · Background apps</sub></td>
+    <td align="center"><a href="docs/screenshots/settings-dark.png"><img src="docs/screenshots/settings-dark.png" width="400" alt="The same Background apps page in dark mode"></a><br><sub>Dark mode</sub></td>
+  </tr>
+</table>
+
 ## Binaries
 
 - `enzimos-background-service`: the D-Bus activated user service
