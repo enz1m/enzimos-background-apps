@@ -98,7 +98,7 @@ credentials never become public codes.
 
 ## Window observation
 
-The shell adapter implements `dev.enzui.Shell.Windows1`: at most 256 rows, an
+The shell adapter implements `dev.enzim.Shell.Windows1`: at most 256 rows, an
 installed root-owned shell binary as the bus owner, matched unit/PID/start ticks.
 Minimized windows remain windows; missing or replaced observations stay unknown.
 

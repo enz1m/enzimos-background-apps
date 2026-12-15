@@ -155,7 +155,7 @@ start the unit through it, exactly as a desktop launch does.
   window over the same state (`enzui-agent-app`).
 - Idle exit: `DEFAULT_IDLE_EXIT` is 30 s; a worker without broker work
   returns `Idle` and exits.
-- `ApplicationService::serve_search` serves `dev.enzui.SearchProvider1`
+- `ApplicationService::serve_search` serves `dev.enzim.SearchProvider1`
   beside `org.freedesktop.Application`.
 
 ## Installed integration checks

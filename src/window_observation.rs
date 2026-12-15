@@ -13,9 +13,9 @@ use std::{
 };
 use zbus::{Connection, Proxy, fdo::DBusProxy, names::BusName};
 
-pub const NAME: &str = "dev.enzui.Shell";
-pub const PATH: &str = "/dev/enzui/Shell/Windows";
-pub const INTERFACE: &str = "dev.enzui.Shell.Windows1";
+pub const NAME: &str = "dev.enzim.Shell";
+pub const PATH: &str = "/dev/enzim/Shell/Windows";
+pub const INTERFACE: &str = "dev.enzim.Shell.Windows1";
 const SHELL: &str = "/usr/lib/enzui/bin/enzui-shell";
 
 /// (app_id, unit, main_pid, start_ticks, mapped, minimized) on the wire.
