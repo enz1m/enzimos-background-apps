@@ -15,7 +15,7 @@ use zbus::{
 };
 
 pub const CLIENTS: [&str; 3] = [
-    "/usr/lib/enzui/apps/terminal-emulator",
+    "/usr/lib/enzui/apps/enzim-terminal",
     "/usr/lib/enzui/bin/enzui-settings",
     "/usr/lib/enzui/bin/enzui-shell",
 ];
