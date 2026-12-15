@@ -16,7 +16,7 @@ use zbus::{Connection, Proxy, fdo::DBusProxy, names::BusName};
 pub const NAME: &str = "dev.enzim.Shell";
 pub const PATH: &str = "/dev/enzim/Shell/Windows";
 pub const INTERFACE: &str = "dev.enzim.Shell.Windows1";
-const SHELL: &str = "/usr/lib/enzui/bin/enzui-shell";
+const SHELL: &str = "/usr/lib/enzui/bin/enzimos-shell";
 
 /// (app_id, unit, main_pid, start_ticks, mapped, minimized) on the wire.
 pub type Row = (String, String, u32, u64, u32, u32);
@@ -356,7 +356,7 @@ mod tests {
     #[test]
     fn owner_binary_and_all_uids_are_verified() {
         let dir = private_dir();
-        let shell = dir.path().join("enzui-shell");
+        let shell = dir.path().join("enzimos-shell");
         write(&shell, "#!/bin/sh\n", 0o755);
         let proc = dir.path().join("proc");
         process(&proc, 300, 5, uid(), &shell, "/");

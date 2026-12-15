@@ -28,7 +28,7 @@ re-reads the policy and drops a provider whose `search` source was revoked.
 
 ## `ActivateForSearch(s app_id) → (b started, s reason)`
 
-Only the installed shell process itself (`/usr/lib/enzui/bin/enzui-shell`,
+Only the installed shell process itself (`/usr/lib/enzui/bin/enzimos-shell`,
 same user, active local graphical session, not Flatpak) may call it; a
 process merely launched from a control client is refused with
 `search-caller-not-shell`. Calls are serialized. In order:

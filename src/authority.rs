@@ -16,12 +16,12 @@ use zbus::{
 
 pub const CLIENTS: [&str; 3] = [
     "/usr/lib/enzui/apps/enzim-terminal",
-    "/usr/lib/enzui/bin/enzui-settings",
-    "/usr/lib/enzui/bin/enzui-shell",
+    "/usr/lib/enzui/bin/enzimos-settings",
+    "/usr/lib/enzui/bin/enzimos-shell",
 ];
 
 /// The installed shell; only it asks for search activation.
-pub const SHELL: &str = "/usr/lib/enzui/bin/enzui-shell";
+pub const SHELL: &str = "/usr/lib/enzui/bin/enzimos-shell";
 
 /// One process: `Ok(None)` when it runs one of `clients`, else its parent.
 fn step(pid: u32, uid: u32, proc: &Path, clients: &[Executable]) -> Result<Option<u32>> {
