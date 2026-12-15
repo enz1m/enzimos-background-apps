@@ -127,7 +127,7 @@ pub fn decode(data: &[u8], filename: &str) -> Result<Manifest> {
     }
     let path = string("executable");
     if !text(&path, 256)
-        || !["/usr/bin/", "/usr/lib/enzui/apps/", "/usr/lib/enzui/bin/"]
+        || !["/usr/bin/", "/usr/lib/enzimos-desktop/apps/", "/usr/lib/enzimos-desktop/bin/"]
             .iter()
             .any(|p| path.starts_with(p))
         || !normal_path(&path)

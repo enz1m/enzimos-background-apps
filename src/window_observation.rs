@@ -16,7 +16,7 @@ use zbus::{Connection, Proxy, fdo::DBusProxy, names::BusName};
 pub const NAME: &str = "dev.enzim.Shell";
 pub const PATH: &str = "/dev/enzim/Shell/Windows";
 pub const INTERFACE: &str = "dev.enzim.Shell.Windows1";
-const SHELL: &str = "/usr/lib/enzui/bin/enzimos-shell";
+const SHELL: &str = "/usr/lib/enzimos-desktop/bin/enzimos-shell";
 
 /// (app_id, unit, main_pid, start_ticks, mapped, minimized) on the wire.
 pub type Row = (String, String, u32, u64, u32, u32);
