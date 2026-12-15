@@ -4,7 +4,7 @@ Description=enzimOS background application controls
 After=dbus.socket
 [Service]
 Type=dbus
-BusName=org.enzimos.Background1
+BusName=dev.enzim.Background1
 ExecStart=/usr/lib/enzimos-background/enzimos-background-service
 UnsetEnvironment=LD_PRELOAD LD_LIBRARY_PATH LD_AUDIT GCONV_PATH
 UMask=0077

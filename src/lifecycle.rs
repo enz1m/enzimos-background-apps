@@ -10,11 +10,8 @@ use serde_json::{Value, json};
 use std::path::PathBuf;
 use zbus::{Connection, Proxy, fdo::DBusProxy, names::BusName};
 
-/// The framework-neutral lifecycle interface, asked first.
-pub const INTERFACE: &str = "org.enzui.ApplicationLifecycle1";
-/// The deprecated pre-neutral name, asked only when an app does not serve
-/// [`INTERFACE`]. Same methods, signatures and semantics.
-pub const LEGACY_INTERFACE: &str = "org.enzimos.ApplicationLifecycle1";
+/// The application lifecycle interface.
+pub const INTERFACE: &str = "dev.enzim.ApplicationLifecycle1";
 const ADMISSION_PREFIX: &str = "not the OS background-apps service: ";
 /// The neutral diagnostic prefix the framework may adopt with descriptor-based
 /// admission (docs/LIFECYCLE_CALLER_DESCRIPTOR.md); same check texts follow it.
@@ -64,37 +61,6 @@ pub fn admission(name: &str, message: Option<&str>) -> Option<String> {
         .iter()
         .find(|(text, _)| *text == rest)
         .map(|(_, check)| format!("application-lifecycle-admission-{check}"))
-}
-
-/// An app built before the rename answers the neutral interface with
-/// `UnknownInterface` (or `UnknownMethod`); only then is the legacy name asked.
-fn not_served(error: &zbus::Error) -> bool {
-    const NAMES: [&str; 2] = [
-        "org.freedesktop.DBus.Error.UnknownInterface",
-        "org.freedesktop.DBus.Error.UnknownMethod",
-    ];
-    match error {
-        zbus::Error::MethodError(name, _, _) => NAMES.contains(&name.as_str()),
-        zbus::Error::FDO(e) => matches!(
-            **e,
-            zbus::fdo::Error::UnknownInterface(_) | zbus::fdo::Error::UnknownMethod(_)
-        ),
-        _ => false,
-    }
-}
-
-/// Run `call` on the neutral interface, then on the legacy one if the app does
-/// not serve the neutral name. Any other outcome, including admission refusals,
-/// is final. Returns the interface that answered.
-async fn either_interface<T, F, Fut>(call: F) -> std::result::Result<(T, &'static str), zbus::Error>
-where
-    F: Fn(&'static str) -> Fut,
-    Fut: std::future::Future<Output = std::result::Result<T, zbus::Error>>,
-{
-    match call(INTERFACE).await {
-        Err(e) if not_served(&e) => call(LEGACY_INTERFACE).await.map(|v| (v, LEGACY_INTERFACE)),
-        other => other.map(|v| (v, INTERFACE)),
-    }
 }
 
 fn call_error(error: zbus::Error) -> crate::Error {
@@ -201,25 +167,17 @@ impl Adapter {
 
     /// Ask the verified owner what stopping now would interrupt.
     pub async fn query(&self, app_id: &str, unit: &Unit) -> Result<Value> {
-        Ok(self.query_on(app_id, unit).await?.0)
+        self.query_on(app_id, unit).await
     }
 
-    /// The review and the interface that answered it, so `Stop` goes to the
-    /// same interface. The interface is not part of the public review.
-    async fn query_on(&self, app_id: &str, unit: &Unit) -> Result<(Value, &'static str)> {
+    async fn query_on(&self, app_id: &str, unit: &Unit) -> Result<Value> {
         let owner = self.owner(app_id, unit).await?;
-        let (reply, interface) = tokio::time::timeout(
-            std::time::Duration::from_secs(2),
-            either_interface(|interface| {
-                let owner = owner.clone();
-                async move {
-                    self.proxy(app_id, &owner, interface)
-                        .await?
-                        .call::<_, _, (String, Vec<Consequence>)>("QueryStop", &())
-                        .await
-                }
-            }),
-        )
+        let reply = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+            self.proxy(app_id, &owner, INTERFACE)
+                .await?
+                .call::<_, _, (String, Vec<Consequence>)>("QueryStop", &())
+                .await
+        })
         .await
         .map_err(|_| refused("application-lifecycle-unavailable"))?
         .map_err(call_error)?;
@@ -230,7 +188,7 @@ impl Adapter {
         result["owner"] = json!(owner);
         result["main_pid"] = json!(unit.main_pid);
         result["start_ticks"] = json!(unit.start_ticks);
-        Ok((result, interface))
+        Ok(result)
     }
 
     pub async fn stop(
@@ -244,7 +202,7 @@ impl Adapter {
         if !["finish-then-exit", "cancel-and-exit"].contains(&choice) {
             return Err(refused("application-lifecycle-choice"));
         }
-        let (fresh, interface) = self.query_on(app_id, unit).await?;
+        let fresh = self.query_on(app_id, unit).await?;
         if authorization(&fresh) != authorization(review) {
             return Err(refused("application-lifecycle-review-stale"));
         }
@@ -254,7 +212,7 @@ impl Adapter {
             return Err(refused("application-lifecycle-owner-changed"));
         }
         let proxy = bounded(
-            self.proxy(app_id, owner, interface),
+            self.proxy(app_id, owner, INTERFACE),
             2,
             "application-lifecycle-unavailable",
         )
@@ -343,78 +301,5 @@ mod tests {
         assert_eq!(authorization(&a), authorization(&b));
         let c = consequences("r1", &[("k".into(), "Export".into(), "10%".into())]).unwrap();
         assert_ne!(authorization(&a), authorization(&c));
-    }
-
-    fn method_error(name: &str) -> zbus::Error {
-        let message = zbus::message::Message::method_call("/org/example/App", "QueryStop")
-            .unwrap()
-            .build(&())
-            .unwrap();
-        let reply = zbus::message::Message::error(&message.header(), name)
-            .unwrap()
-            .build(&())
-            .unwrap();
-        zbus::Error::from(reply)
-    }
-
-    /// Records the interfaces asked, answering each with the given outcome.
-    async fn run(
-        neutral: Option<&str>,
-        legacy: Option<&str>,
-    ) -> (
-        std::result::Result<(u8, &'static str), String>,
-        Vec<&'static str>,
-    ) {
-        let asked = std::sync::Mutex::new(Vec::new());
-        let result = either_interface(|interface| {
-            asked.lock().unwrap().push(interface);
-            let outcome = if interface == INTERFACE {
-                neutral
-            } else {
-                legacy
-            };
-            async move { outcome.map_or(Ok(7), |name| Err(method_error(name))) }
-        })
-        .await
-        .map_err(|e| match e {
-            zbus::Error::MethodError(name, _, _) => name.to_string(),
-            other => other.to_string(),
-        });
-        (result, asked.into_inner().unwrap())
-    }
-
-    #[tokio::test]
-    async fn neutral_interface_first_legacy_only_when_not_served() {
-        let unknown_interface = "org.freedesktop.DBus.Error.UnknownInterface";
-        let unknown_method = "org.freedesktop.DBus.Error.UnknownMethod";
-        let denied = "org.freedesktop.DBus.Error.AccessDenied";
-        assert_eq!(run(None, None).await, (Ok((7, INTERFACE)), vec![INTERFACE]));
-        for missing in [unknown_interface, unknown_method] {
-            assert_eq!(
-                run(Some(missing), None).await,
-                (Ok((7, LEGACY_INTERFACE)), vec![INTERFACE, LEGACY_INTERFACE])
-            );
-            assert_eq!(
-                run(Some(missing), Some(missing)).await,
-                (Err(missing.into()), vec![INTERFACE, LEGACY_INTERFACE])
-            );
-        }
-        // An admission refusal or failure on the neutral name is the answer.
-        for final_ in [
-            denied,
-            "org.freedesktop.DBus.Error.Failed",
-            "org.freedesktop.DBus.Error.UnknownObject",
-        ] {
-            assert_eq!(
-                run(Some(final_), None).await,
-                (Err(final_.into()), vec![INTERFACE])
-            );
-        }
-        assert!(not_served(&zbus::Error::FDO(Box::new(
-            zbus::fdo::Error::UnknownInterface("x".into())
-        ))));
-        assert!(!not_served(&zbus::Error::FDO(Box::new(
-            zbus::fdo::Error::AccessDenied("x".into())
-        ))));
     }
 }

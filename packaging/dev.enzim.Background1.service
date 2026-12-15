@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
 [D-BUS Service]
-Name=org.enzimos.Background1
+Name=dev.enzim.Background1
 Exec=/usr/bin/false
 SystemdService=enzimos-background-apps.service

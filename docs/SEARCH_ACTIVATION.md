@@ -23,7 +23,7 @@ reader ignores `search` when deciding agent activation: the two sources are
 independent.
 
 Every committed `SetPolicy` emits `PolicyChanged(s app_id)` on
-`/org/enzimos/Background1` (besides `Changed(t)` for the inventory). The shell
+`/dev/enzim/Background1` (besides `Changed(t)` for the inventory). The shell
 re-reads the policy and drops a provider whose `search` source was revoked.
 
 ## `ActivateForSearch(s app_id) → (b started, s reason)`
@@ -185,5 +185,5 @@ with the provider, desktop and D-Bus declarations and a manifest declaring
 9. Refusals: a user `~/.local/share/applications/<app_id>.desktop`, a
    `~/.config/systemd/user` unit or drop-in, a replaced executable, a
    Flatpak with the same ID and a caller other than the shell are refused.
-10. The idle worker exits on its own (~30 s) and `org.enzimos.Background1`
+10. The idle worker exits on its own (~30 s) and `dev.enzim.Background1`
     exits after its 60 s idle.

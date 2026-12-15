@@ -15,7 +15,7 @@ targets.
 ## Binaries
 
 - `enzimos-background-service`: the D-Bus activated user service
-  `org.enzimos.Background1` (`/usr/lib/enzimos-background/`). It takes no
+  `dev.enzim.Background1` (`/usr/lib/enzimos-background/`). It takes no
   arguments and exits after 60 seconds idle. Inventory updates follow desktop and system events.
 - `enzimos-background-trust`: a root boot step that records the initial mount
   namespace and boot ID in `/run/enzimos-background-trust/namespace.json`. The
@@ -85,12 +85,10 @@ action and kills only a unit with `Restart=no` and `KillMode=control-group`,
 through a pidfd. Graceful failure never escalates to force, and changing
 activation policy never stops work.
 
-The service calls `org.enzui.ApplicationLifecycle1` only for a manifest
+The service calls `dev.enzim.ApplicationLifecycle1` only for a manifest
 declaring `application-lifecycle-v1`, on the app's verified unique bus owner.
-An app that answers `UnknownInterface` or `UnknownMethod` is asked again on the
-deprecated `org.enzimos.ApplicationLifecycle1`; `Stop` goes to whichever
-interface answered the fresh `QueryStop`. The package installs
-`/usr/share/enzui/lifecycle-callers/org.enzimos.Background1.json`, which tells
+The package installs
+`/usr/share/enzui/lifecycle-callers/dev.enzim.Background1.json`, which tells
 the framework to admit this service; see
 [lifecycle caller descriptor](docs/LIFECYCLE_CALLER_DESCRIPTOR.md).
 Consequence detail is display-only; the revision and consequence kinds/titles

@@ -1,22 +1,22 @@
 # Lifecycle caller descriptor, schema 1
 
-An application serving `org.enzui.ApplicationLifecycle1` answers `QueryStop` and
+An application serving `dev.enzim.ApplicationLifecycle1` answers `QueryStop` and
 `Stop` only for callers with root-owned descriptors installed by the OS.
 
 enzimOS ships one descriptor, from this package:
-`/usr/share/enzui/lifecycle-callers/org.enzimos.Background1.json`
-(source: [`packaging/org.enzimos.Background1.json`](../packaging/org.enzimos.Background1.json)).
+`/usr/share/enzui/lifecycle-callers/dev.enzim.Background1.json`
+(source: [`packaging/dev.enzim.Background1.json`](../packaging/dev.enzim.Background1.json)).
 
 ```json
 {
   "schema": 1,
   "executable": "/usr/lib/enzimos-background/enzimos-background-service",
-  "bus_name": "org.enzimos.Background1",
+  "bus_name": "dev.enzim.Background1",
   "unit": "enzimos-background-apps.service",
   "witness": {
-    "bus": "org.enzimos.System1",
-    "path": "/org/enzimos/System1",
-    "interface": "org.enzimos.System1",
+    "bus": "dev.enzim.System1",
+    "path": "/dev/enzim/System1",
+    "interface": "dev.enzim.System1",
     "method": "InspectBackgroundBroker",
     "schema": 1
   }
@@ -115,8 +115,3 @@ prefix `not the OS background-apps service: ` and the neutral prefix
 texts in `admission.rs`. A new refusal for "no valid descriptor" may use any
 fixed text; the OS reports unrecognised texts as
 `application-lifecycle-unavailable`. Never include paths or descriptor content.
-
-## Compatibility
-
-Background1 uses `org.enzimos.ApplicationLifecycle1` when
-`org.enzui.ApplicationLifecycle1` returns `UnknownInterface` or `UnknownMethod`.

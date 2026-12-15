@@ -14,17 +14,15 @@ pub const SOURCES: [&str; 6] = [
     "search",
 ];
 pub const MAX_BYTES: usize = 16384;
-const INFRASTRUCTURE: [&str; 10] = [
-    "dev.enzui.Desktop",
-    "dev.enzui.Compositor",
-    "org.enzimos.Background",
-    "org.enzimos.Activity",
-    "org.enzui.McpCenter",
-    "org.enzui.Desktop",
-    "org.enzui.Shell",
-    "org.enzui.Compositor",
-    "org.enzimos.Background1",
-    "org.enzimos.Activity1",
+const INFRASTRUCTURE: [&str; 8] = [
+    "dev.enzim.Desktop",
+    "dev.enzim.Compositor",
+    "dev.enzim.Shell",
+    "dev.enzim.McpCenter",
+    "dev.enzim.Background",
+    "dev.enzim.Background1",
+    "dev.enzim.Activity",
+    "dev.enzim.Activity1",
 ];
 const FIELDS: [&str; 9] = [
     "schema",
@@ -215,7 +213,7 @@ mod tests {
     fn infrastructure_unit_paths_duplicates_and_labels_refused() {
         let name = "org.example.Music.json";
         assert_eq!(
-            code(sample("org.enzui.Shell"), "org.enzui.Shell.json"),
+            code(sample("dev.enzim.Shell"), "dev.enzim.Shell.json"),
             "manifest-app-identity"
         );
         assert_eq!(

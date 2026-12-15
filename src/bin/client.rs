@@ -3,8 +3,8 @@
 use serde_json::{Value, json};
 use std::{process::ExitCode, time::Duration};
 
-const NAME: &str = "org.enzimos.Background1";
-const PATH: &str = "/org/enzimos/Background1";
+const NAME: &str = "dev.enzim.Background1";
+const PATH: &str = "/dev/enzim/Background1";
 const USAGE: &str = "usage: enzimos-background capabilities | query
        enzimos-background review-stop|stop APP_ID [--mode graceful|finish-then-exit|cancel-and-exit|force]
        enzimos-background review-policy|set-policy APP_ID POLICY_JSON

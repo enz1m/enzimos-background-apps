@@ -28,13 +28,13 @@ use zbus::{
     object_server::SignalEmitter,
 };
 
-pub const NAME: &str = "org.enzimos.Background1";
-pub const PATH: &str = "/org/enzimos/Background1";
+pub const NAME: &str = "dev.enzim.Background1";
+pub const PATH: &str = "/dev/enzim/Background1";
 const SYSTEM_BUS: &str = "/run/dbus/system_bus_socket";
 const IDLE: Duration = Duration::from_secs(60);
 
 #[derive(Debug, zbus::DBusError)]
-#[zbus(prefix = "org.enzimos.Background1")]
+#[zbus(prefix = "dev.enzim.Background1")]
 pub enum Refusal {
     #[zbus(error)]
     ZBus(zbus::Error),
@@ -213,7 +213,7 @@ fn reply(value: Result<Value>) -> std::result::Result<String, Refusal> {
     value.map(|v| v.to_string()).map_err(public)
 }
 
-#[zbus::interface(name = "org.enzimos.Background1")]
+#[zbus::interface(name = "dev.enzim.Background1")]
 impl Service {
     async fn get_capabilities(
         &self,
