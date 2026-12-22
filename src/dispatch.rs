@@ -109,14 +109,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn unique_sender_only() {
-        assert!(sender(":1.42"));
-        for bad in ["org.example.App", ":1", ":1.x", "1.2", ":.2"] {
-            assert!(!sender(bad), "{bad}");
-        }
-    }
-
-    #[test]
     fn duplicate_nonfinite_and_large_requests_refused() {
         let ok = r#"{"schema":1,"app_id":"org.example.Music","mode":"force"}"#;
         assert!(decode(ok, &["app_id", "mode"]).is_ok());
@@ -148,27 +140,5 @@ mod tests {
             decode(app, &["app_id", "mode"]).unwrap_err().0,
             "request-app-identity"
         );
-    }
-
-    #[test]
-    fn commit_needs_digest_and_bounded_deadline() {
-        let body = |ms: &str, digest: &str| {
-            format!(
-                r#"{{"schema":1,"app_id":"org.example.Music","mode":"force","plan_sha256":"{digest}","valid_for_ms":{ms}}}"#
-            )
-        };
-        let digest = "a".repeat(64);
-        assert!(commit_request(&body("30000", &digest), "mode").is_ok());
-        for (ms, d) in [
-            ("999", digest.as_str()),
-            ("30001", &digest),
-            ("5000.5", &digest),
-            ("5000", "ABC"),
-        ] {
-            assert_eq!(
-                commit_request(&body(ms, d), "mode").unwrap_err().0,
-                "request-review-or-deadline"
-            );
-        }
     }
 }

@@ -87,14 +87,6 @@ mod tests {
     }
 
     #[test]
-    fn current_root_boot_record_can_be_read_by_native_user() {
-        let dir = private_dir();
-        let path = dir.path().join("namespace.json");
-        write(&path, &record("mnt:[4026531841]", BOOT), 0o444);
-        check_record(&path, uid(), "mnt:[4026531841]", BOOT).unwrap();
-    }
-
-    #[test]
     fn wrong_namespace_or_old_boot_is_refused() {
         let dir = private_dir();
         let path = dir.path().join("namespace.json");

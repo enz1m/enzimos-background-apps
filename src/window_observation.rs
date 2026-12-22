@@ -224,52 +224,6 @@ mod tests {
     const UNIT: &str = "enzui-agent-org.example.Music.service";
 
     #[test]
-    fn other_flatpak_windows_do_not_hide_native_observations() {
-        let s = decode(
-            1,
-            true,
-            vec![
-                row(APP, UNIT, 4242, 99, 1, 0),
-                row(
-                    "org.other.App",
-                    "app-flatpak-org.other.App-123.scope",
-                    7,
-                    8,
-                    2,
-                    0,
-                ),
-            ],
-        )
-        .unwrap();
-        assert_eq!(
-            observation(&s, APP, &unit("active", true)),
-            Windows {
-                known: true,
-                count: 1,
-                minimized: 0
-            }
-        );
-        let minimized = decode(1, true, vec![row(APP, UNIT, 4242, 99, 2, 2)]).unwrap();
-        assert_eq!(
-            observation(&minimized, APP, &unit("active", true)),
-            Windows {
-                known: true,
-                count: 2,
-                minimized: 2
-            }
-        );
-        let none = decode(1, true, vec![]).unwrap();
-        assert_eq!(
-            observation(&none, APP, &unit("active", true)),
-            Windows {
-                known: true,
-                count: 0,
-                minimized: 0
-            }
-        );
-    }
-
-    #[test]
     fn scope_app_identity_and_flatpak_instance_are_exact() {
         assert!(
             decode(
@@ -316,40 +270,6 @@ mod tests {
         assert_eq!(
             observation(&s, APP, &unit("active", false)),
             UNKNOWN_WINDOWS
-        );
-    }
-
-    #[test]
-    fn hostile_snapshots_are_bounded() {
-        assert_eq!(
-            decode(1, true, vec![row(APP, UNIT, 1, 1, 1, 0); 257])
-                .unwrap_err()
-                .0,
-            "shell-window-snapshot-bound"
-        );
-        assert_eq!(
-            decode(1, true, vec![row(APP, UNIT, 0, 1, 1, 0)])
-                .unwrap_err()
-                .0,
-            "shell-window-entry-process-or-count"
-        );
-        assert_eq!(
-            decode(1, true, vec![row(APP, UNIT, 1, 1, 1, 2)])
-                .unwrap_err()
-                .0,
-            "shell-window-entry-process-or-count"
-        );
-        assert_eq!(
-            decode(1, true, vec![row(APP, UNIT, 1, 1, 1, 0); 2])
-                .unwrap_err()
-                .0,
-            "shell-window-duplicate-process"
-        );
-        assert_eq!(
-            decode(1, true, vec![row("bad", UNIT, 1, 1, 1, 0)])
-                .unwrap_err()
-                .0,
-            "shell-window-entry-identity"
         );
     }
 

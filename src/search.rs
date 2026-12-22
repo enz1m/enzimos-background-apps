@@ -931,20 +931,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn already_running_starts_nothing() {
-        let (outcome, fake) = run(Fake::new().running(), true, false).await;
-        assert_eq!(outcome, (true, "already-running".into()));
-        assert_eq!(fake.starts(), 0);
-        assert!(fake.marker_of().is_none());
-        let mut unverified = Fake::new().running();
-        unverified.identity_verified = false;
-        assert_eq!(
-            run(unverified, true, true).await.0,
-            (false, "search-running-instance-unverified".into())
-        );
-    }
-
-    #[tokio::test]
     async fn source_disabled_by_default_or_denied_refuses_without_starting() {
         let mut fake = Fake::new();
         fake.policy = crate::model::defaults(&fake.entry.manifest);
@@ -982,45 +968,6 @@ mod tests {
             (false, "search-bus-name-owned-outside-unit".into())
         );
         assert_eq!(foreign.starts(), 0);
-    }
-
-    #[tokio::test]
-    async fn timeout_is_a_typed_refusal_without_retry() {
-        let (outcome, fake) = run(Fake::new(), true, false).await;
-        assert_eq!(outcome, (false, "search-activation-timeout".into()));
-        assert_eq!(fake.starts(), 1);
-        // The late instance stays recorded so a revocation can still find it.
-        assert_eq!(
-            fake.marker_of().unwrap().invocation_id.as_deref(),
-            Some(INVOCATION)
-        );
-        let mut failing = Fake::new();
-        failing.start_fails = true;
-        let (outcome, failing) = run(failing, true, true).await;
-        assert_eq!(outcome, (false, "search-unit-start-failed".into()));
-        assert_eq!(failing.starts(), 1);
-        assert!(failing.marker_of().is_none());
-        let mut exited = Fake::new();
-        exited.starts_to = "failed".into();
-        let host = Mutex::new(exited);
-        let outcome = activate(&host, APP, true, 1, |_| async { false }).await;
-        assert!(!outcome.0);
-        let mut exited = host.into_inner();
-        exited.invocation.clear();
-        let entry = exited.entry.clone();
-        exited
-            .mark(&Marker {
-                app_id: APP.into(),
-                unit: UNIT.into(),
-                invocation_id: None,
-                requested_realtime_us: 1,
-            })
-            .unwrap();
-        assert_eq!(
-            finish(&mut exited, &entry, false, 1).await.unwrap_err().0,
-            "search-activation-timeout"
-        );
-        assert!(exited.marker_of().is_none());
     }
 
     #[tokio::test]

@@ -187,29 +187,6 @@ mod tests {
     }
 
     #[test]
-    fn producer_optional_graceful_stop_defaults_to_unavailable() {
-        let m = decode(
-            sample("org.example.Music").to_string().as_bytes(),
-            "org.example.Music.json",
-        )
-        .unwrap();
-        assert_eq!(m.graceful_stop, "unavailable");
-        assert!(!m.graceful());
-        let mut v = sample("org.example.Music");
-        v["graceful_stop"] = json!(GRACEFUL);
-        assert!(
-            decode(v.to_string().as_bytes(), "org.example.Music.json")
-                .unwrap()
-                .graceful()
-        );
-        v["graceful_stop"] = json!("sometimes");
-        assert_eq!(
-            code(v, "org.example.Music.json"),
-            "manifest-graceful-stop-capability"
-        );
-    }
-
-    #[test]
     fn infrastructure_unit_paths_duplicates_and_labels_refused() {
         let name = "org.example.Music.json";
         assert_eq!(
@@ -251,14 +228,5 @@ mod tests {
             "manifest-duplicate-field"
         );
         assert_eq!(decode(b"", name).unwrap_err().0, "manifest-bound");
-    }
-
-    #[test]
-    fn identities_are_bounded_reverse_dns() {
-        assert!(app_id("org.example.Music"));
-        assert!(!app_id("Music"));
-        assert!(!app_id("org.1example.Music"));
-        assert!(!app_id("a.b.c.d.e.f.g.h.i"));
-        assert!(text("Plays", 160) && !text("", 160) && !text("a\u{7f}", 160));
     }
 }

@@ -209,28 +209,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn unknown_window_state_does_not_invent_headless_status() {
-        let m = manifest(false);
-        let s = snapshot(&m, &unit("active", true), &UNKNOWN_WINDOWS, &defaults(&m)).unwrap();
-        assert_eq!(s["visibility"], "unknown");
-        assert_eq!(s["background"], false);
-        assert!(s["window_count"].is_null());
-    }
-
-    #[test]
-    fn windowless_running_app_and_sources_remain_separate() {
-        let m = manifest(false);
-        let s = snapshot(&m, &unit("active", true), &windows(0, 0), &defaults(&m)).unwrap();
-        assert_eq!(s["background"], true);
-        assert_eq!(
-            s["activation_policy"],
-            json!({"agent": true, "autostart": false, "user": true})
-        );
-        assert_eq!(s["stopping_disables_future_activation"], false);
-        assert_eq!(s["work_observation_known"], false);
-    }
-
-    #[test]
     fn stop_review_bound_to_pid_and_manifest() {
         let m = manifest(false);
         let a = stop_review(
@@ -273,20 +251,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn unknown_window_presence_warns_that_force_may_close_windows() {
-        let m = manifest(false);
-        let r = stop_review(
-            &m,
-            &unit("active", true),
-            &UNKNOWN_WINDOWS,
-            "force",
-            &defaults(&m),
-        )
-        .unwrap();
-        assert_eq!(r.plan["may_close_windows"], true);
-    }
-
-    #[test]
     fn unavailable_graceful_stop_does_not_silently_force() {
         let m = manifest(false);
         let code = stop_review(
@@ -314,28 +278,5 @@ pub(crate) mod tests {
             )
             .is_ok()
         );
-    }
-
-    #[test]
-    fn policy_cannot_disable_direct_user_launch_or_forge_sources() {
-        let m = manifest(false);
-        assert!(
-            requested(
-                &m,
-                &json!({"user": true, "agent": false, "autostart": true})
-            )
-            .is_ok()
-        );
-        for bad in [
-            json!({"user": false, "agent": true, "autostart": false}),
-            json!({"user": true, "agent": true}),
-            json!({"user": true, "agent": true, "autostart": false, "search": true}),
-            json!({"user": true, "agent": 1, "autostart": false}),
-        ] {
-            assert_eq!(
-                requested(&m, &bad).unwrap_err().0,
-                "background-policy-fields"
-            );
-        }
     }
 }

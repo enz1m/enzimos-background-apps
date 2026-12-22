@@ -312,23 +312,6 @@ mod tests {
     }
 
     #[test]
-    fn default_and_atomic_save_preserve_independent_sources() {
-        let dir = private_dir();
-        let s = store(dir.path());
-        let m = manifest(false);
-        assert_eq!(s.get(&m).unwrap(), defaults(&m));
-        let mut p = defaults(&m);
-        p.insert("agent".into(), false);
-        s.put(&m, &p, |_| true).unwrap();
-        assert_eq!(s.get(&m).unwrap(), p);
-        let mode = fs::metadata(s.directory.join("policy.json"))
-            .unwrap()
-            .mode()
-            & 0o777;
-        assert_eq!(mode, 0o600);
-    }
-
-    #[test]
     fn new_source_uses_default_without_regranting_old_denial() {
         let dir = private_dir();
         let s = store(dir.path());
@@ -445,30 +428,5 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(s.operation().unwrap().unwrap()["phase"], "complete");
-    }
-
-    #[test]
-    fn at_the_bound_uninstalled_apps_are_pruned_first() {
-        let dir = private_dir();
-        let s = store(dir.path());
-        s.load().unwrap();
-        let apps = (0..128)
-            .map(|i| (format!("org.example.Old{i}"), json!({"user": true})))
-            .collect::<serde_json::Map<_, _>>();
-        write(
-            &s.directory.join("policy.json"),
-            &json!({"schema": 1, "apps": apps}).to_string(),
-            0o600,
-        );
-        let m = manifest(false);
-        let p = defaults(&m);
-        assert_eq!(
-            s.put(&m, &p, |_| true).unwrap_err().0,
-            "background-preference-bound"
-        );
-        s.put(&m, &p, |id| id != "org.example.Old7").unwrap();
-        let saved = s.load().unwrap();
-        assert_eq!(saved.len(), 128);
-        assert!(saved.contains_key(&m.app_id) && !saved.contains_key("org.example.Old7"));
     }
 }

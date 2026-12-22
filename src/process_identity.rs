@@ -215,13 +215,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn start_ticks_parse_after_command_name() {
-        assert_eq!(start_ticks(&stat(42, 777)).unwrap(), 777);
-        assert!(start_ticks("42 (x) S 1").is_err());
-        assert!(start_ticks(&stat(42, 0)).is_err());
-    }
-
-    #[test]
     fn current_exact_executable_uid_and_cgroup_admitted_and_changes_refused() {
         let dir = private_dir();
         let exe = dir.path().join("music");

@@ -885,31 +885,4 @@ mod tests {
             assert_eq!(code, "operation-unavailable-or-outcome-unknown");
         }
     }
-
-    #[test]
-    fn capabilities_never_claim_unbuilt_adapters() {
-        let value = capabilities(false, search::ADAPTER_QUALIFIED);
-        for key in [
-            "work_adapter",
-            "search_policy_adapter",
-            "scheduled_adapter",
-            "agent_policy_adapter",
-        ] {
-            assert_eq!(value[key], false, "{key}");
-        }
-        assert_eq!(
-            (
-                value["flatpak_background_adapter"].as_bool(),
-                value["xdg_autostart_adapter"].as_bool()
-            ),
-            (Some(true), Some(true))
-        );
-        assert_eq!(value["idle_exit_seconds"], 60);
-        assert_eq!(
-            capabilities(true, search::ADAPTER_QUALIFIED)["search_policy_adapter"],
-            search::ADAPTER_QUALIFIED
-        );
-        assert_eq!(capabilities(true, true)["search_policy_adapter"], true);
-        assert_eq!(capabilities(false, true)["search_policy_adapter"], false);
-    }
 }

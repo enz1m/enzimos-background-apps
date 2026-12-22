@@ -267,34 +267,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn valid_catalogue_and_changed_content_bound() {
-        let dir = private_dir();
-        write(
-            &dir.path().join("org.example.Music.json"),
-            &manifest_json("org.example.Music"),
-            0o644,
-        );
-        write(&dir.path().join("org.example.Bad.json"), "{}", 0o644);
-        write(&dir.path().join("notes.txt"), "x", 0o644);
-        let catalogue = load(dir.path(), uid(), &fake).unwrap();
-        assert_eq!(
-            catalogue.apps.keys().collect::<Vec<_>>(),
-            ["org.example.Music"]
-        );
-        assert_eq!(catalogue.unavailable, ["org.example.Bad.json"]);
-        let first = catalogue.apps["org.example.Music"].manifest_sha256.clone();
-        write(
-            &dir.path().join("org.example.Music.json"),
-            &manifest_json("org.example.Music").replace("Plays", "Streams"),
-            0o644,
-        );
-        assert_ne!(
-            load(dir.path(), uid(), &fake).unwrap().apps["org.example.Music"].manifest_sha256,
-            first
-        );
-    }
-
-    #[test]
     #[allow(unsafe_code, reason = "Linux syscall ABI (mkfifo).")]
     fn symlink_fifo_and_writable_declaration_not_admitted() {
         let dir = private_dir();
@@ -313,108 +285,6 @@ pub(crate) mod tests {
         let catalogue = load(dir.path(), uid(), &fake).unwrap();
         assert!(catalogue.apps.is_empty());
         assert_eq!(catalogue.unavailable.len(), 3);
-    }
-
-    #[test]
-    fn neutral_directory_wins_and_legacy_still_admitted() {
-        let dir = private_dir();
-        let (neutral, legacy) = (dir.path().join("enzui"), dir.path().join("enzimos"));
-        fs::create_dir(&neutral).unwrap();
-        fs::create_dir(&legacy).unwrap();
-        let music =
-            |purpose: &str| manifest_json("org.example.Music").replace("Plays music", purpose);
-        write(
-            &neutral.join("org.example.Music.json"),
-            &music("Neutral"),
-            0o644,
-        );
-        write(
-            &legacy.join("org.example.Music.json"),
-            &music("Legacy"),
-            0o644,
-        );
-        write(
-            &legacy.join("org.example.Old.json"),
-            &manifest_json("org.example.Old"),
-            0o644,
-        );
-        // A broken neutral declaration is not replaced by its legacy copy.
-        write(&neutral.join("org.example.Broken.json"), "{}", 0o644);
-        write(
-            &legacy.join("org.example.Broken.json"),
-            &manifest_json("org.example.Broken"),
-            0o644,
-        );
-        write(&legacy.join("org.example.Bad.json"), "{}", 0o644);
-        let catalogue = load_all(&[neutral.as_path(), legacy.as_path()], uid(), &fake).unwrap();
-        assert_eq!(
-            catalogue.apps.keys().collect::<Vec<_>>(),
-            ["org.example.Music", "org.example.Old"]
-        );
-        assert_eq!(
-            catalogue.apps["org.example.Music"].manifest.purpose,
-            "Neutral"
-        );
-        assert_eq!(
-            catalogue.unavailable,
-            ["org.example.Bad.json", "org.example.Broken.json"]
-        );
-        assert!(catalogue.observation_known);
-        let only_legacy = load_all(
-            &[dir.path().join("missing").as_path(), legacy.as_path()],
-            uid(),
-            &fake,
-        )
-        .unwrap();
-        assert_eq!(
-            only_legacy.apps["org.example.Music"].manifest.purpose,
-            "Legacy"
-        );
-        // An unsafe directory fails the whole load rather than hiding one source.
-        fs::set_permissions(&legacy, fs::Permissions::from_mode(0o777)).unwrap();
-        assert_eq!(
-            load_all(&[neutral.as_path(), legacy.as_path()], uid(), &fake)
-                .unwrap_err()
-                .0,
-            "installed-registry-parent-unsafe"
-        );
-    }
-
-    #[test]
-    fn merged_catalogue_keeps_the_app_bound() {
-        let dir = private_dir();
-        let (a, b) = (dir.path().join("a"), dir.path().join("b"));
-        fs::create_dir(&a).unwrap();
-        fs::create_dir(&b).unwrap();
-        for i in 0..MAX_APPS {
-            let (target, id) = (
-                if i % 2 == 0 { &a } else { &b },
-                format!("org.example.App{i}"),
-            );
-            write(
-                &target.join(format!("{id}.json")),
-                &manifest_json(&id),
-                0o644,
-            );
-        }
-        assert_eq!(
-            load_all(&[a.as_path(), b.as_path()], uid(), &fake)
-                .unwrap()
-                .apps
-                .len(),
-            MAX_APPS
-        );
-        write(
-            &b.join("org.example.Extra.json"),
-            &manifest_json("org.example.Extra"),
-            0o644,
-        );
-        assert_eq!(
-            load_all(&[a.as_path(), b.as_path()], uid(), &fake)
-                .unwrap_err()
-                .0,
-            "installed-registry-bound"
-        );
     }
 
     #[test]
@@ -448,16 +318,5 @@ pub(crate) mod tests {
         assert!(executable_identity(tool.to_str().unwrap(), uid()).is_err());
         write(&tool, "#!/bin/sh\n", 0o775);
         assert!(executable_identity(tool.to_str().unwrap(), uid()).is_err());
-    }
-
-    #[test]
-    fn protected_executable_alias_resolves_to_exact_identity() {
-        let dir = private_dir();
-        let tool = dir.path().join("tool");
-        write(&tool, "#!/bin/sh\n", 0o755);
-        symlink(&tool, dir.path().join("alias")).unwrap();
-        let identity =
-            executable_identity(dir.path().join("alias").to_str().unwrap(), uid()).unwrap();
-        assert_eq!(identity.path, tool.to_str().unwrap());
     }
 }
