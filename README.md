@@ -154,6 +154,10 @@ started for search. Default builds leave the adapter disabled. See
 [search activation](docs/SEARCH_ACTIVATION.md) for the build option and runtime
 requirements.
 
+## Community
+
+Questions, ideas or something to show? Join the [enzimOS forum](https://forum.enzim.dev).
+
 ## License
 
 MIT; see [LICENSE](LICENSE).
